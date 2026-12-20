@@ -1,0 +1,104 @@
+[17:55:45] == 停语音 ==
+[17:55:45]   kill pid 12952
+[17:55:45]   kill pid 5944
+[17:55:45]   kill pid 11344
+[17:55:50] GPU after stop: 0, 89 MiB | 1, 0 MiB
+[17:55:50] === FINAL ctx=32768 ===
+[17:55:50] CMD: "<BUILD-\1>\strata-nemochonk.exe" --model <MODELS>\NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf --port 8080 --gpus 2 --ctx 32768 --mtp 1 --mtp-depth 4 --cuda-graph 1 --elastic 1 --kv q4_0
+[17:57:34] READY=True ready_s=104.5
+[17:57:37] HEALTH: {"status":"ok","arch":"nemochonk","model":"NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf","gpus":2,"peer_device":-1,"peer_direct":-1,"mtp":true,"mtp_depth":4,"max_ctx":32768,"vram_experts":11946,"total_experts":14848,"requests_served":0}
+[17:57:37] Mem after load={"AvailGB":2.911,"FreePhysGB":2.923}
+[17:57:37] IO@ready read=36.128 GiB
+[17:57:40] [ctx=32768/q1-1plus1-T0] elapsed=2.64 finish=stop
+[17:57:40] [ctx=32768/q1-1plus1-T0] usage={"prompt_tokens":19,"completion_tokens":51,"total_tokens":70,"prompt_tokens_details":{"cached_tokens":0}}
+[17:57:40] [ctx=32768/q1-1plus1-T0] timings={"cache_n":0,"prompt_n":19,"prompt_ms":1052.31,"prompt_per_second":18.0554,"predicted_n":50,"predicted_ms":1510.1,"predicted_per_second":33.1103,"vram_hit_pct":92.045,"mtp_accept_pct":55.3571}
+[17:57:40] [ctx=32768/q1-1plus1-T0] content=2
+[17:57:40] [ctx=32768/q1-1plus1-T0] IO read delta=+0 GiB (cum=36.128)
+[17:57:44] [ctx=32768/q2-hello-T1] elapsed=3.78 finish=stop
+[17:57:44] [ctx=32768/q2-hello-T1] usage={"prompt_tokens":21,"completion_tokens":112,"total_tokens":133,"prompt_tokens_details":{"cached_tokens":0}}
+[17:57:44] [ctx=32768/q2-hello-T1] timings={"cache_n":0,"prompt_n":21,"prompt_ms":218.726,"prompt_per_second":96.0107,"predicted_n":111,"predicted_ms":3519.93,"predicted_per_second":31.5347,"vram_hit_pct":96.7901,"mtp_accept_pct":50.9615}
+[17:57:44] [ctx=32768/q2-hello-T1] content=Hello! How can I help you today?
+[17:57:44] [ctx=32768/q2-hello-T1] IO read delta=+0 GiB (cum=36.128)
+[17:57:50] [ctx=32768/q3-2532tok-T0] elapsed=5.54 finish=length
+[17:57:50] [ctx=32768/q3-2532tok-T0] usage={"prompt_tokens":2532,"completion_tokens":32,"total_tokens":2564,"prompt_tokens_details":{"cached_tokens":0}}
+[17:57:50] [ctx=32768/q3-2532tok-T0] timings={"cache_n":0,"prompt_n":2532,"prompt_ms":4776.98,"prompt_per_second":530.042,"predicted_n":31,"predicted_ms":702.539,"predicted_per_second":44.1257,"vram_hit_pct":97.4172,"mtp_accept_pct":58.8235}
+[17:57:50] [ctx=32768/q3-2532tok-T0] content=42
+[17:57:50] [ctx=32768/q3-2532tok-T0] IO read delta=+0 GiB (cum=36.128)
+[17:58:21] [ctx=32768/q4-long24k-T0] elapsed=31.28 finish=stop
+[17:58:21] [ctx=32768/q4-long24k-T0] usage={"prompt_tokens":24037,"completion_tokens":18,"total_tokens":24055,"prompt_tokens_details":{"cached_tokens":0}}
+[17:58:21] [ctx=32768/q4-long24k-T0] timings={"cache_n":0,"prompt_n":24037,"prompt_ms":30643.3,"prompt_per_second":784.413,"predicted_n":17,"predicted_ms":590.932,"predicted_per_second":28.7681,"vram_hit_pct":98.5284,"mtp_accept_pct":40}
+[17:58:21] [ctx=32768/q4-long24k-T0] content=7319
+[17:58:21] [ctx=32768/q4-long24k-T0] IO read delta=+0 GiB (cum=36.128)
+[17:58:21] Mem after reqs={"AvailGB":0.388,"FreePhysGB":0.385}
+[17:58:21] IO@req-end request-period total delta=+0 GiB
+[17:58:21] --- 日志关键行 ---
+[17:58:21] [nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.16s
+[17:58:21] [nc]   auto chunk=1024: free=30.86 GiB, dense=2.01 GiB, kv_est=0.13 GiB, headroom=28.72 GiB, experts=33.75 GiB
+[17:58:21] [nc]   GPU 0 PCIe H2D probe: 3.2 GB/s (CPU=30 thr) -> cold-expert GPU prefill OFF (CPU AVX2)
+[17:58:21] [nc] GGUF positional reads: 30713 calls, 36.08 GiB, 1184.75 s (avg 38.57 ms/call, 31 MB/s)
+[17:58:21] [nc] Loaded in 103.97s | CPU=30 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=386 KQ_exp=14336 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=1 | eprof=0 | kv=q4_0 | chunk=1024
+[17:58:21] [nc]   GPU 0 (NVIDIA GeForce RTX 4080 Laptop GPU, sm_89 BF16-TC, blocks 0..14): dense=0.74 GiB, kv+scratch=0.45 GiB, experts=9.15 GiB (408/512 slots/MoE = 79.7%)
+[17:58:21] [nc]   GPU 1 (NVIDIA GeForce RTX 2080 Ti, sm_75 FP16-TC, blocks 15..39): dense=1.88 GiB, kv+scratch=0.45 GiB, experts=18.00 GiB (414/512 slots/MoE = 80.9%)
+[17:58:21] [nc]   Total VRAM experts: 11946/14848 (80.5%, peer=0) | Host RAM experts: 33.75 GiB
+[17:58:21] [nc-http] OpenAI-compatible HTTP+SSE server listening on http://127.0.0.1:8080/v1
+[17:58:21] [nc-http] model=NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf gpus=2 peer=-1 mtp=1 (depth=4) max_ctx=32768 vram_experts=11946/14848
+[17:58:21] [nc-http] Strata Web UI: add OpenAI-compatible connection with base URL http://127.0.0.1:8080/v1
+[17:58:21] [nc-http] #1 JSON pp=19 (18.1 tok/s) tg=51 (33.11 tok/s) hit=92.0% mtp=55.4% finish=stop
+[17:58:21] [nc-http] #2 JSON pp=21 (96.0 tok/s) tg=112 (31.53 tok/s) hit=96.8% mtp=51.0% finish=stop
+[17:58:21] [nc-http] #3 JSON pp=2532 (530.0 tok/s) tg=32 (44.13 tok/s) hit=97.4% mtp=58.8% finish=length
+[17:58:21] [nc-http] #4 JSON pp=24037 (784.4 tok/s) tg=18 (28.77 tok/s) hit=98.5% mtp=40.0% finish=stop
+[17:58:21] == 停引擎 ==
+[17:58:25] 8080 listening=False
+[17:58:27] SAMPLER(ctx=32768): minAvailLoad=0.105 GB | minAvailReq=0.282 GB | gpuMax=10936,21086 MiB
+[17:58:27] LOG(ctx=32768) out=<AUDIT>\strata-final-c4-32768-20261220-175550.out.log err=<AUDIT>\strata-final-c4-32768-20261220-175550.err.log csv=<AUDIT>\strata-final-c4-32768-20261220-175550.mem.csv
+[17:58:32] === FINAL ctx=1048576 ===
+[17:58:32] CMD: "<BUILD-\1>\strata-nemochonk.exe" --model <MODELS>\NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf --port 8080 --gpus 2 --ctx 1048576 --mtp 1 --mtp-depth 4 --cuda-graph 1 --elastic 1 --kv q4_0
+[18:00:17] READY=True ready_s=104.4
+[18:00:20] HEALTH: {"status":"ok","arch":"nemochonk","model":"NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf","gpus":2,"peer_device":-1,"peer_direct":-1,"mtp":true,"mtp_depth":4,"max_ctx":1048576,"vram_experts":11829,"total_experts":14848,"requests_served":0}
+[18:00:20] Mem after load={"AvailGB":2.78,"FreePhysGB":2.784}
+[18:00:20] IO@ready read=36.128 GiB
+[18:00:22] [ctx=1048576/q1-1plus1-T0] elapsed=2.36 finish=stop
+[18:00:22] [ctx=1048576/q1-1plus1-T0] usage={"prompt_tokens":19,"completion_tokens":49,"total_tokens":68,"prompt_tokens_details":{"cached_tokens":0}}
+[18:00:22] [ctx=1048576/q1-1plus1-T0] timings={"cache_n":0,"prompt_n":19,"prompt_ms":948.638,"prompt_per_second":20.0287,"predicted_n":48,"predicted_ms":1346.51,"predicted_per_second":35.6476,"vram_hit_pct":90.8709,"mtp_accept_pct":66}
+[18:00:22] [ctx=1048576/q1-1plus1-T0] content=2
+[18:00:22] [ctx=1048576/q1-1plus1-T0] IO read delta=+0 GiB (cum=36.128)
+[18:00:24] [ctx=1048576/q2-hello-T1] elapsed=1.52 finish=stop
+[18:00:24] [ctx=1048576/q2-hello-T1] usage={"prompt_tokens":21,"completion_tokens":38,"total_tokens":59,"prompt_tokens_details":{"cached_tokens":0}}
+[18:00:24] [ctx=1048576/q2-hello-T1] timings={"cache_n":0,"prompt_n":21,"prompt_ms":229.377,"prompt_per_second":91.5525,"predicted_n":37,"predicted_ms":1247.56,"predicted_per_second":29.6579,"vram_hit_pct":95.7736,"mtp_accept_pct":45.2381}
+[18:00:24] [ctx=1048576/q2-hello-T1] content=Hello!
+[18:00:24] [ctx=1048576/q2-hello-T1] IO read delta=+0 GiB (cum=36.128)
+[18:00:30] [ctx=1048576/q3-2532tok-T0] elapsed=5.77 finish=stop
+[18:00:30] [ctx=1048576/q3-2532tok-T0] usage={"prompt_tokens":2532,"completion_tokens":29,"total_tokens":2561,"prompt_tokens_details":{"cached_tokens":0}}
+[18:00:30] [ctx=1048576/q3-2532tok-T0] timings={"cache_n":0,"prompt_n":2532,"prompt_ms":5024.43,"prompt_per_second":503.938,"predicted_n":28,"predicted_ms":683.944,"predicted_per_second":40.939,"vram_hit_pct":97.083,"mtp_accept_pct":59.375}
+[18:00:30] [ctx=1048576/q3-2532tok-T0] content=42
+[18:00:30] [ctx=1048576/q3-2532tok-T0] IO read delta=+0 GiB (cum=36.128)
+[18:01:02] [ctx=1048576/q4-long24k-T0] elapsed=31.88 finish=stop
+[18:01:02] [ctx=1048576/q4-long24k-T0] usage={"prompt_tokens":24037,"completion_tokens":39,"total_tokens":24076,"prompt_tokens_details":{"cached_tokens":0}}
+[18:01:02] [ctx=1048576/q4-long24k-T0] timings={"cache_n":0,"prompt_n":24037,"prompt_ms":30675,"prompt_per_second":783.603,"predicted_n":38,"predicted_ms":1158.2,"predicted_per_second":32.8096,"vram_hit_pct":98.4558,"mtp_accept_pct":47.5}
+[18:01:02] [ctx=1048576/q4-long24k-T0] content=7319
+[18:01:02] [ctx=1048576/q4-long24k-T0] IO read delta=+0 GiB (cum=36.128)
+[18:01:02] Mem after reqs={"AvailGB":0.656,"FreePhysGB":0.656}
+[18:01:02] IO@req-end request-period total delta=+0 GiB
+[18:01:02] --- 日志关键行 ---
+[18:01:02] [nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.15s
+[18:01:02] [nc]   auto chunk=1024: free=30.86 GiB, dense=2.01 GiB, kv_est=4.25 GiB, headroom=24.60 GiB, experts=33.75 GiB
+[18:01:02] [nc]   GPU 0 PCIe H2D probe: 3.3 GB/s (CPU=30 thr) -> cold-expert GPU prefill OFF (CPU AVX2)
+[18:01:02] [nc] GGUF positional reads: 30713 calls, 36.08 GiB, 1177.59 s (avg 38.34 ms/call, 31 MB/s)
+[18:01:02] [nc] Loaded in 103.40s | CPU=30 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=386 KQ_exp=14336 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=1 | eprof=0 | kv=q4_0 | chunk=1024
+[18:01:02] [nc]   GPU 0 (NVIDIA GeForce RTX 4080 Laptop GPU, sm_89 BF16-TC, blocks 0..14): dense=0.74 GiB, kv+scratch=0.57 GiB, experts=9.02 GiB (402/512 slots/MoE = 78.5%)
+[18:01:02] [nc]   GPU 1 (NVIDIA GeForce RTX 2080 Ti, sm_75 FP16-TC, blocks 15..39): dense=1.88 GiB, kv+scratch=0.57 GiB, experts=17.87 GiB (411/512 slots/MoE = 80.3%)
+[18:01:02] [nc]   Total VRAM experts: 11829/14848 (79.7%, peer=0) | Host RAM experts: 33.75 GiB
+[18:01:02] [nc-http] OpenAI-compatible HTTP+SSE server listening on http://127.0.0.1:8080/v1
+[18:01:02] [nc-http] model=NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf gpus=2 peer=-1 mtp=1 (depth=4) max_ctx=1048576 vram_experts=11829/14848
+[18:01:02] [nc-http] Strata Web UI: add OpenAI-compatible connection with base URL http://127.0.0.1:8080/v1
+[18:01:02] [nc-http] #1 JSON pp=19 (20.0 tok/s) tg=49 (35.65 tok/s) hit=90.9% mtp=66.0% finish=stop
+[18:01:02] [nc-http] #2 JSON pp=21 (91.6 tok/s) tg=38 (29.66 tok/s) hit=95.8% mtp=45.2% finish=stop
+[18:01:02] [nc-http] #3 JSON pp=2532 (503.9 tok/s) tg=29 (40.94 tok/s) hit=97.1% mtp=59.4% finish=stop
+[18:01:02] [nc-http] #4 JSON pp=24037 (783.6 tok/s) tg=39 (32.81 tok/s) hit=98.5% mtp=47.5% finish=stop
+[18:01:02] == 停引擎 ==
+[18:01:05] 8080 listening=False
+[18:01:07] SAMPLER(ctx=1048576): minAvailLoad=0.065 GB | minAvailReq=0.371 GB | gpuMax=10932,21082 MiB
+[18:01:07] LOG(ctx=1048576) out=<AUDIT>\strata-final-c4-1048576-20261220-175832.out.log err=<AUDIT>\strata-final-c4-1048576-20261220-175832.err.log csv=<AUDIT>\strata-final-c4-1048576-20261220-175832.mem.csv
+[18:01:12] == 起回语音 ==
+[18:01:30] voice ports: 9000,9880
+[18:01:30] DONE

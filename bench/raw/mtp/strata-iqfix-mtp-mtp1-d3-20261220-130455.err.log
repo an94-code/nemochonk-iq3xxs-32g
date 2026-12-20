@@ -1,0 +1,16 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.14s
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 2 GPU(s)...
+[nc]   auto chunk=1024: free=30.86 GiB, dense=2.01 GiB, kv_est=0.31 GiB, headroom=28.54 GiB, experts=33.75 GiB
+[nc]   GPU 0 PCIe H2D probe: 3.3 GB/s (CPU=30 thr) -> cold-expert GPU prefill OFF (CPU AVX2)
+[nc] GGUF positional reads: 30713 calls, 36.08 GiB, 1192.60 s (avg 38.83 ms/call, 31 MB/s)
+[nc] Loaded in 102.66s | CPU=30 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=386 KQ_exp=14336 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=1 | eprof=0 | kv=bf16 | chunk=1024
+[nc]   GPU 0 (NVIDIA GeForce RTX 4080 Laptop GPU, sm_89 BF16-TC, blocks 0..14): dense=0.84 GiB, kv+scratch=0.45 GiB, experts=9.06 GiB (404/512 slots/MoE = 78.9%)
+[nc]   GPU 1 (NVIDIA GeForce RTX 2080 Ti, sm_75 FP16-TC, blocks 15..39): dense=2.08 GiB, kv+scratch=0.45 GiB, experts=17.79 GiB (409/512 slots/MoE = 79.9%)
+[nc]   Total VRAM experts: 11811/14848 (79.5%, peer=0) | Host RAM experts: 33.75 GiB
+[nc-http] OpenAI-compatible HTTP+SSE server listening on http://127.0.0.1:8080/v1
+[nc-http] model=NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf gpus=2 peer=-1 mtp=1 (depth=3) max_ctx=32768 vram_experts=11811/14848
+[nc-http] Strata Web UI: add OpenAI-compatible connection with base URL http://127.0.0.1:8080/v1
+[nc-http] #1 JSON pp=19 (16.7 tok/s) tg=51 (24.68 tok/s) hit=91.4% mtp=62.7% finish=stop
+[nc-http] #2 JSON pp=21 (82.6 tok/s) tg=68 (25.86 tok/s) hit=96.1% mtp=59.7% finish=stop
+[nc-http] #3 JSON pp=2532 (482.4 tok/s) tg=29 (30.61 tok/s) hit=97.0% mtp=62.1% finish=stop
+[nc-http] #4 JSON pp=24037 (645.1 tok/s) tg=18 (23.91 tok/s) hit=98.4% mtp=42.1% finish=stop

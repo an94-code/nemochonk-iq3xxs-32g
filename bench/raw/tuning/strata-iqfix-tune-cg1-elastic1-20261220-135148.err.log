@@ -1,0 +1,17 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.15s
+[nc] --cuda-graph: GDP decode / verify segments run as CUDA graphs
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 2 GPU(s)...
+[nc]   auto chunk=1024: free=30.86 GiB, dense=2.01 GiB, kv_est=10.00 GiB, headroom=18.85 GiB, experts=33.75 GiB
+[nc]   GPU 0 PCIe H2D probe: 3.3 GB/s (CPU=30 thr) -> cold-expert GPU prefill OFF (CPU AVX2)
+[nc] GGUF positional reads: 30713 calls, 36.08 GiB, 1207.42 s (avg 39.31 ms/call, 31 MB/s)
+[nc] Loaded in 105.24s | CPU=30 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=386 KQ_exp=14336 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=1 | eprof=0 | kv=bf16 | chunk=1024
+[nc]   GPU 0 (NVIDIA GeForce RTX 4080 Laptop GPU, sm_89 BF16-TC, blocks 0..14): dense=0.74 GiB, kv+scratch=0.57 GiB, experts=9.02 GiB (402/512 slots/MoE = 78.5%)
+[nc]   GPU 1 (NVIDIA GeForce RTX 2080 Ti, sm_75 FP16-TC, blocks 15..39): dense=1.88 GiB, kv+scratch=0.57 GiB, experts=17.87 GiB (411/512 slots/MoE = 80.3%)
+[nc]   Total VRAM experts: 11829/14848 (79.7%, peer=0) | Host RAM experts: 33.75 GiB
+[nc-http] OpenAI-compatible HTTP+SSE server listening on http://127.0.0.1:8080/v1
+[nc-http] model=NemoChonk-Nano-95B-A7B-Heretic-IQ3_XXS.gguf gpus=2 peer=-1 mtp=1 (depth=2) max_ctx=1048576 vram_experts=11829/14848
+[nc-http] Strata Web UI: add OpenAI-compatible connection with base URL http://127.0.0.1:8080/v1
+[nc-http] #1 JSON pp=19 (18.6 tok/s) tg=50 (25.39 tok/s) hit=91.6% mtp=60.0% finish=stop
+[nc-http] #2 JSON pp=21 (88.7 tok/s) tg=69 (30.85 tok/s) hit=95.7% mtp=70.7% finish=stop
+[nc-http] #3 JSON pp=2532 (482.3 tok/s) tg=17 (23.36 tok/s) hit=97.5% mtp=52.9% finish=stop
+[nc-http] #4 JSON pp=24037 (626.9 tok/s) tg=39 (22.00 tok/s) hit=98.3% mtp=54.1% finish=stop

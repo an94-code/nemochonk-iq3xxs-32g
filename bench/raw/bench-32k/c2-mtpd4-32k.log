@@ -1,0 +1,24 @@
+[nc] Tekken v15 tokenizer loaded (262144 vocab) in 0.16s
+[nc] Loading Mistral 5 NemoChonk [native GGUF] (40 blocks: 32 GDP, 8 DSA, 28 MoE, 4 Dense, H=3072) on 2 GPU(s)...
+[nc]   auto chunk=1024: free=30.86 GiB, dense=2.01 GiB, kv_est=0.31 GiB, headroom=28.54 GiB, experts=33.75 GiB
+[nc]   GPU 0 PCIe H2D probe: 3.3 GB/s (CPU=30 thr) -> cold-expert GPU prefill OFF (CPU AVX2)
+[nc] GGUF positional reads: 30713 calls, 36.08 GiB, 1189.92 s (avg 38.74 ms/call, 31 MB/s)
+[nc] Loaded in 103.08s | CPU=30 thr (mxfp4=avx2-fma, sk=avx2) | FP8=0 KQ_lin=386 KQ_exp=14336 SK=0 | P2P=0 | overlap=1 | promote=3 | MTP=1 | eprof=0 | kv=bf16 | chunk=1024
+[nc]   GPU 0 (NVIDIA GeForce RTX 4080 Laptop GPU, sm_89 BF16-TC, blocks 0..14): dense=0.84 GiB, kv+scratch=0.45 GiB, experts=9.06 GiB (404/512 slots/MoE = 78.9%)
+[nc]   GPU 1 (NVIDIA GeForce RTX 2080 Ti, sm_75 FP16-TC, blocks 15..39): dense=2.08 GiB, kv+scratch=0.45 GiB, experts=17.79 GiB (409/512 slots/MoE = 79.9%)
+[nc]   Total VRAM experts: 11811/14848 (79.5%, peer=0) | Host RAM experts: 33.75 GiB
+[nc] MTP: accepted=90/135 (66.7%, 3.25 tok/step)
+
+| Mode | GPUs | Prompt (tok) | Gen (tok) | pp (tok/s) | tg (tok/s) | VRAM Hit% | Promotes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MTP | 2 | 2532 | 130 | 300.94 | 38.33 | 95.3% | 762 |
+| MTP | 2 | 2532 | 130 | 704.78 | 41.55 | 98.4% | 214 |
+[nc] MTP: accepted=90/138 (65.2%, 3.25 tok/step)
+[nc] MTP: accepted=88/142 (62.0%, 3.10 tok/step)
+| MTP | 2 | 2532 | 130 | 716.12 | 39.39 | 98.7% | 99 |
+[nc] MTP: accepted=79/140 (56.4%, 2.58 tok/step)
+| MTP | 2 | 24037 | 129 | 733.89 | 34.32 | 97.5% | 273 |
+| MTP | 2 | 24037 | 129 | 728.74 | 36.91 | 97.8% | 214 |
+[nc] MTP: accepted=83/136 (61.0%, 2.80 tok/step)
+[nc] MTP: accepted=61/103 (59.2%, 2.61 tok/step)
+| MTP | 2 | 24037 | 129 | 729.60 | 32.09 | 97.7% | 223 |

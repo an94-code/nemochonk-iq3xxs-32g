@@ -1,0 +1,101 @@
+diff --git a/engine/src/nemochonk/nc_kquant_kernels.cu b/engine/src/nemochonk/nc_kquant_kernels.cu
+index 123bc77..d71e3c4 100644
+--- a/engine/src/nemochonk/nc_kquant_kernels.cu
++++ b/engine/src/nemochonk/nc_kquant_kernels.cu
+@@ -437,15 +437,16 @@ __device__ __forceinline__ void warp_dot_q8_0(const uint8_t* const (&wr)[R], int
+     }
+ }
+ 
++__device__ __forceinline__ uint8_t iq_signs_iq2xs(uint32_t v7) {
++    const uint32_t v = v7 & 127u;
++    return (uint8_t)(v | ((__popc(v) & 1u) << 7));
++}
++
+ __device__ __forceinline__ int iq_pack4_signed(uint32_t g, uint8_t signs4) {
+-    int out = 0;
+-    #pragma unroll
+-    for (int k = 0; k < 4; ++k) {
+-        int v = (int)((g >> (8 * k)) & 0xFFu);
+-        if (signs4 & (1u << k)) v = -v;
+-        out |= (v & 0xFF) << (8 * k);
+-    }
+-    return out;
++    // SWAR sign-magnitude -> two's complement for 4 packed bytes. Grid bytes are never 0,
++    // so the per-byte +1 cannot carry into the neighbouring byte (verified across all IQ grids).
++    const uint32_t m = ((((uint32_t)(signs4 & 0xFu)) * 0x00204081u) & 0x01010101u);
++    return (int)((g ^ (m * 0xFFu)) + m);
+ }
+ 
+ template <int NC, int R, bool Smem = false>
+@@ -469,7 +470,7 @@ __device__ __forceinline__ void warp_dot_iq2xxs(const uint8_t* const (&wr)[R], i
+             const uint32_t aux1 = ld_u32_a2(wr[r] + base + 6u + (size_t)ib32 * 8u);
+             db[r] = d * (0.5f + (float)(aux1 >> 28)) * 0.25f;
+             const uint64_t grid = iq::c_iq2xxs_grid[(aux0 >> (8 * l)) & 0xFFu];
+-            const uint8_t signs = iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u];
++            const uint8_t signs = iq_signs_iq2xs((aux1 >> (7 * l)) & 127u);
+             w_lo[r] = iq_pack4_signed((uint32_t)grid, signs & 0xFu);
+             w_hi[r] = iq_pack4_signed((uint32_t)(grid >> 32), (signs >> 4) & 0xFu);
+         }
+@@ -514,7 +515,7 @@ __device__ __forceinline__ void warp_dot_iq2xs(const uint8_t* const (&wr)[R], in
+             const uint8_t sc4 = (l < 2) ? (scb & 0xFu) : (scb >> 4);
+             db[r] = d * (0.5f + (float)sc4) * 0.25f;
+             const uint64_t grid = iq::c_iq2xs_grid[q16 & 511u];
+-            const uint8_t signs = iq::c_ksigns_iq2xs[q16 >> 9];
++            const uint8_t signs = iq_signs_iq2xs(q16 >> 9);
+             w_lo[r] = iq_pack4_signed((uint32_t)grid, signs & 0xFu);
+             w_hi[r] = iq_pack4_signed((uint32_t)(grid >> 32), (signs >> 4) & 0xFu);
+         }
+@@ -558,7 +559,7 @@ __device__ __forceinline__ void warp_dot_iq3xxs(const uint8_t* const (&wr)[R], i
+             const uint32_t g1 = iq::c_iq3xxs_grid[__ldg(wr[r] + base + 2u + (size_t)ib32 * 8u + (size_t)(2 * l + 1))];
+             const uint32_t aux1 = ld_u32_a2(wr[r] + base + 66u + (size_t)ib32 * 4u);
+             db[r] = d * (0.5f + (float)(aux1 >> 28)) * 0.5f;
+-            const uint8_t signs = iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u];
++            const uint8_t signs = iq_signs_iq2xs((aux1 >> (7 * l)) & 127u);
+             w_lo[r] = iq_pack4_signed(g0, signs & 0xFu);
+             w_hi[r] = iq_pack4_signed(g1, (signs >> 4) & 0xFu);
+         }
+@@ -1558,7 +1559,7 @@ k_dequant_iq2xs(const uint8_t* __restrict__ src, DstT* __restrict__ dst, int64_t
+     const uint8_t sc4 = (l < 2) ? (scb & 0xFu) : (scb >> 4);
+     const float scale = d * (0.5f + (float)sc4) * 0.25f;
+     const uint64_t grid = iq::c_iq2xs_grid[q16 & 511u];
+-    const uint8_t signs = iq::c_ksigns_iq2xs[q16 >> 9];
++    const uint8_t signs = iq_signs_iq2xs(q16 >> 9);
+     DstT* y = dst + sb * 256 + q_off;
+     kq_store4_signed(y, (uint32_t)grid, signs & 0xFu, scale);
+     kq_store4_signed(y + 4, (uint32_t)(grid >> 32), (signs >> 4) & 0xFu, scale);
+@@ -1600,7 +1601,7 @@ k_dequant_iq3xxs(const uint8_t* __restrict__ src, DstT* __restrict__ dst, int64_
+     const uint32_t g1 = iq::c_iq3xxs_grid[__ldg(p + 2u + (size_t)ib32 * 8u + (size_t)(2 * l + 1))];
+     const uint32_t aux1 = ld_u32_a2(p + 66u + (size_t)ib32 * 4u);
+     const float scale = d * (0.5f + (float)(aux1 >> 28)) * 0.5f;
+-    const uint8_t signs = iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u];
++    const uint8_t signs = iq_signs_iq2xs((aux1 >> (7 * l)) & 127u);
+     DstT* y = dst + sb * 256 + q_off;
+     kq_store4_signed(y, g0, signs & 0xFu, scale);
+     kq_store4_signed(y + 4, g1, (signs >> 4) & 0xFu, scale);
+@@ -2625,7 +2626,7 @@ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, i
+         #pragma unroll
+         for (int l = 0; l < 4; ++l) {
+             const uint64_t g = iq::c_iq2xxs_grid[q[l]];
+-            const uint2 m = kqtc_sign_bytes(iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u]);
++            const uint2 m = kqtc_sign_bytes(iq_signs_iq2xs((aux1 >> (7 * l)) & 127u));
+             out[2 * l]     = kqtc_apply_sign((uint32_t)g, m.x);
+             out[2 * l + 1] = kqtc_apply_sign((uint32_t)(g >> 32), m.y);
+         }
+@@ -2640,7 +2641,7 @@ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, i
+         for (int l = 0; l < 4; ++l) {
+             const uint16_t q16 = ld_u16(p + 2 + ib * 8 + 2 * l);
+             const uint64_t g = iq::c_iq2xs_grid[q16 & 511u];
+-            const uint2 m = kqtc_sign_bytes(iq::c_ksigns_iq2xs[q16 >> 9]);
++            const uint2 m = kqtc_sign_bytes(iq_signs_iq2xs(q16 >> 9));
+             out[2 * l]     = kqtc_apply_sign((uint32_t)g, m.x);
+             out[2 * l + 1] = kqtc_apply_sign((uint32_t)(g >> 32), m.y);
+         }
+@@ -2652,7 +2653,7 @@ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, i
+         s_lo = s_hi = ld_f16_f32(p) * (0.5f + (float)(aux1 >> 28)) * 0.5f;
+         #pragma unroll
+         for (int l = 0; l < 4; ++l) {
+-            const uint2 m = kqtc_sign_bytes(iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u]);
++            const uint2 m = kqtc_sign_bytes(iq_signs_iq2xs((aux1 >> (7 * l)) & 127u));
+             out[2 * l]     = kqtc_apply_sign(iq::c_iq3xxs_grid[q[2 * l]], m.x);
+             out[2 * l + 1] = kqtc_apply_sign(iq::c_iq3xxs_grid[q[2 * l + 1]], m.y);
+         }
