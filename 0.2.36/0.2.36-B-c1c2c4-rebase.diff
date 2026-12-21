@@ -1,0 +1,331 @@
+diff --git a/engine/src/nemochonk/nc_kquant_kernels.cu b/engine/src/nemochonk/nc_kquant_kernels.cu
+index e79422c1..5c8ed48e 100644
+--- a/engine/src/nemochonk/nc_kquant_kernels.cu
++++ b/engine/src/nemochonk/nc_kquant_kernels.cu
+@@ -440,15 +440,16 @@ __device__ __forceinline__ void warp_dot_q8_0(const uint8_t* const (&wr)[R], int
+     }
+ }
+ 
++__device__ __forceinline__ uint8_t iq_signs_iq2xs(uint32_t v7) {
++    const uint32_t v = v7 & 127u;
++    return (uint8_t)(v | ((__popc(v) & 1u) << 7));
++}
++
+ __device__ __forceinline__ int iq_pack4_signed(uint32_t g, uint8_t signs4) {
+-    int out = 0;
+-    #pragma unroll
+-    for (int k = 0; k < 4; ++k) {
+-        int v = (int)((g >> (8 * k)) & 0xFFu);
+-        if (signs4 & (1u << k)) v = -v;
+-        out |= (v & 0xFF) << (8 * k);
+-    }
+-    return out;
++    // SWAR sign-magnitude -> two's complement for 4 packed bytes. Grid bytes are never 0,
++    // so the per-byte +1 cannot carry into the neighbouring byte (verified across all IQ grids).
++    const uint32_t m = ((((uint32_t)(signs4 & 0xFu)) * 0x00204081u) & 0x01010101u);
++    return (int)((g ^ (m * 0xFFu)) + m);
+ }
+ 
+ template <int NC, int R, bool Smem = false>
+@@ -472,7 +473,7 @@ __device__ __forceinline__ void warp_dot_iq2xxs(const uint8_t* const (&wr)[R], i
+             const uint32_t aux1 = ld_u32_a2(wr[r] + base + 6u + (size_t)ib32 * 8u);
+             db[r] = d * (0.5f + (float)(aux1 >> 28)) * 0.25f;
+             const uint64_t grid = iq::c_iq2xxs_grid[(aux0 >> (8 * l)) & 0xFFu];
+-            const uint8_t signs = iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u];
++            const uint8_t signs = iq_signs_iq2xs((aux1 >> (7 * l)) & 127u);
+             w_lo[r] = iq_pack4_signed((uint32_t)grid, signs & 0xFu);
+             w_hi[r] = iq_pack4_signed((uint32_t)(grid >> 32), (signs >> 4) & 0xFu);
+         }
+@@ -517,7 +518,7 @@ __device__ __forceinline__ void warp_dot_iq2xs(const uint8_t* const (&wr)[R], in
+             const uint8_t sc4 = (l < 2) ? (scb & 0xFu) : (scb >> 4);
+             db[r] = d * (0.5f + (float)sc4) * 0.25f;
+             const uint64_t grid = iq::c_iq2xs_grid[q16 & 511u];
+-            const uint8_t signs = iq::c_ksigns_iq2xs[q16 >> 9];
++            const uint8_t signs = iq_signs_iq2xs(q16 >> 9);
+             w_lo[r] = iq_pack4_signed((uint32_t)grid, signs & 0xFu);
+             w_hi[r] = iq_pack4_signed((uint32_t)(grid >> 32), (signs >> 4) & 0xFu);
+         }
+@@ -543,7 +544,8 @@ __device__ __forceinline__ void warp_dot_iq2xs(const uint8_t* const (&wr)[R], in
+ template <int NC, int R, bool Smem = false>
+ __device__ __forceinline__ void warp_dot_iq3xxs(const uint8_t* const (&wr)[R], int nsb,
+                                                 const uint8_t* xb, size_t cs, int K, size_t dsz,
+-                                                int nc, int lane, float (&acc)[R][NC]) {
++                                                int nc, int lane, float (&acc)[R][NC],
++                                                const uint32_t* grid_tbl) {
+     const int ib32 = lane >> 2;
+     const int l    = lane & 3;
+     const int q_off = (ib32 << 5) + (l << 3);
+@@ -557,11 +559,11 @@ __device__ __forceinline__ void warp_dot_iq3xxs(const uint8_t* const (&wr)[R], i
+         #pragma unroll
+         for (int r = 0; r < R; ++r) {
+             const float d = ld_f16_f32(wr[r] + base);
+-            const uint32_t g0 = iq::c_iq3xxs_grid[__ldg(wr[r] + base + 2u + (size_t)ib32 * 8u + (size_t)(2 * l))];
+-            const uint32_t g1 = iq::c_iq3xxs_grid[__ldg(wr[r] + base + 2u + (size_t)ib32 * 8u + (size_t)(2 * l + 1))];
++            const uint32_t g0 = grid_tbl[__ldg(wr[r] + base + 2u + (size_t)ib32 * 8u + (size_t)(2 * l))];
++            const uint32_t g1 = grid_tbl[__ldg(wr[r] + base + 2u + (size_t)ib32 * 8u + (size_t)(2 * l + 1))];
+             const uint32_t aux1 = ld_u32_a2(wr[r] + base + 66u + (size_t)ib32 * 4u);
+             db[r] = d * (0.5f + (float)(aux1 >> 28)) * 0.5f;
+-            const uint8_t signs = iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u];
++            const uint8_t signs = iq_signs_iq2xs((aux1 >> (7 * l)) & 127u);
+             w_lo[r] = iq_pack4_signed(g0, signs & 0xFu);
+             w_hi[r] = iq_pack4_signed(g1, (signs >> 4) & 0xFu);
+         }
+@@ -1207,7 +1209,8 @@ __device__ __forceinline__ void warp_dot_q5_1(const uint8_t* const (&wr)[R], int
+ template <NcQuantType QT, int NC, int R, bool Smem = false>
+ __device__ __forceinline__ void warp_dot_dispatch(const uint8_t* const (&wr)[R], int K, size_t dsz,
+                                                   const uint8_t* xb, size_t cs, int nc, int lane,
+-                                                  float (&acc)[R][NC]) {
++                                                  float (&acc)[R][NC],
++                                                  const uint32_t* iq3_grid = nullptr) {
+     if constexpr (QT == NcQuantType::Q4_K)         warp_dot_q4k<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc);
+     else if constexpr (QT == NcQuantType::Q6_K)    warp_dot_q6k<NC, R, Smem>(wr, K >> 8, xb, cs, K, nc, lane, acc);
+     else if constexpr (QT == NcQuantType::Q5_K)    warp_dot_q5k<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc);
+@@ -1216,7 +1219,8 @@ __device__ __forceinline__ void warp_dot_dispatch(const uint8_t* const (&wr)[R],
+     else if constexpr (QT == NcQuantType::IQ2_XXS) warp_dot_iq2xxs<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc);
+     else if constexpr (QT == NcQuantType::IQ2_XS)  warp_dot_iq2xs<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc);
+     else if constexpr (QT == NcQuantType::IQ2_S)   warp_dot_iq2s<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc);
+-    else if constexpr (QT == NcQuantType::IQ3_XXS) warp_dot_iq3xxs<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc);
++    else if constexpr (QT == NcQuantType::IQ3_XXS) warp_dot_iq3xxs<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc,
++                                                                              iq3_grid ? iq3_grid : iq::c_iq3xxs_grid);
+     else if constexpr (QT == NcQuantType::IQ3_S)   warp_dot_iq3s<NC, R, Smem>(wr, K >> 8, xb, cs, K, dsz, nc, lane, acc);
+     else if constexpr (QT == NcQuantType::IQ4_NL)  warp_dot_iq4nl<NC, R, Smem>(wr, K >> 5, xb, cs, K, dsz, nc, lane, acc);
+     else if constexpr (QT == NcQuantType::MXFP4_BLK) warp_dot_mxfp4<NC, R, Smem>(wr, K >> 5, xb, cs, K, dsz, nc, lane, acc);
+@@ -1257,6 +1261,15 @@ __host__ __device__ constexpr size_t kq_row_bytes_ct(int K) {
+ // ============================================================================
+ // 3. Dense K-Quant GEMV Kernels (M=1 specialized & M=2..4, BF16 or FP32 out)
+ // ============================================================================
++template <NcQuantType QT>
++__device__ __forceinline__ void kq_stage_iq3xxs_grid(uint32_t* s_grid) {
++    if constexpr (QT == NcQuantType::IQ3_XXS) {
++        for (int i = (int)threadIdx.x; i < 256; i += (int)blockDim.x)
++            s_grid[i] = iq::c_iq3xxs_grid[i];
++        __syncthreads();
++    }
++}
++
+ template <NcQuantType QT, int NC, int R, typename OutT, int WPB = 4>
+ __global__ void __launch_bounds__(WPB * 32, 4)
+ k_kquant_gemv(const uint8_t* __restrict__ W,
+@@ -1265,6 +1278,8 @@ k_kquant_gemv(const uint8_t* __restrict__ W,
+               int M, int N, int K, size_t col_bytes, size_t dsz) {
+     const int warp_id = threadIdx.x >> 5;
+     const int lane    = threadIdx.x & 31;
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     const int row0    = (blockIdx.x * WPB + warp_id) * R;
+     if (row0 >= N) return;
+ 
+@@ -1282,7 +1297,7 @@ k_kquant_gemv(const uint8_t* __restrict__ W,
+         #pragma unroll
+         for (int j = 0; j < NC; ++j) acc[r][j] = 0.0f;
+ 
+-    warp_dot_dispatch<QT, NC, R>(wr, K, dsz, act_img, col_bytes, M, lane, acc);
++    warp_dot_dispatch<QT, NC, R>(wr, K, dsz, act_img, col_bytes, M, lane, acc, s_iq3_grid);
+ 
+     #pragma unroll
+     for (int r = 0; r < R; ++r) {
+@@ -1561,7 +1576,7 @@ k_dequant_iq2xs(const uint8_t* __restrict__ src, DstT* __restrict__ dst, int64_t
+     const uint8_t sc4 = (l < 2) ? (scb & 0xFu) : (scb >> 4);
+     const float scale = d * (0.5f + (float)sc4) * 0.25f;
+     const uint64_t grid = iq::c_iq2xs_grid[q16 & 511u];
+-    const uint8_t signs = iq::c_ksigns_iq2xs[q16 >> 9];
++    const uint8_t signs = iq_signs_iq2xs(q16 >> 9);
+     DstT* y = dst + sb * 256 + q_off;
+     kq_store4_signed(y, (uint32_t)grid, signs & 0xFu, scale);
+     kq_store4_signed(y + 4, (uint32_t)(grid >> 32), (signs >> 4) & 0xFu, scale);
+@@ -1603,7 +1618,7 @@ k_dequant_iq3xxs(const uint8_t* __restrict__ src, DstT* __restrict__ dst, int64_
+     const uint32_t g1 = iq::c_iq3xxs_grid[__ldg(p + 2u + (size_t)ib32 * 8u + (size_t)(2 * l + 1))];
+     const uint32_t aux1 = ld_u32_a2(p + 66u + (size_t)ib32 * 4u);
+     const float scale = d * (0.5f + (float)(aux1 >> 28)) * 0.5f;
+-    const uint8_t signs = iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u];
++    const uint8_t signs = iq_signs_iq2xs((aux1 >> (7 * l)) & 127u);
+     DstT* y = dst + sb * 256 + q_off;
+     kq_store4_signed(y, g0, signs & 0xFu, scale);
+     kq_store4_signed(y + 4, g1, (signs >> 4) & 0xFu, scale);
+@@ -1692,6 +1707,8 @@ k_kquant_moe_w1_batched(const uint8_t* __restrict__ latent_act_img,
+     const int task    = blockIdx.y;
+     const int warp_id = threadIdx.x >> 5;
+     const int lane    = threadIdx.x & 31;
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     const int row0    = (blockIdx.x * 4 + warp_id) * R;
+     if (task >= n_tasks || row0 >= I) return;
+ 
+@@ -1711,7 +1728,7 @@ k_kquant_moe_w1_batched(const uint8_t* __restrict__ latent_act_img,
+     #pragma unroll
+     for (int r = 0; r < R; ++r) acc[r][0] = 0.0f;
+ 
+-    warp_dot_dispatch<QT, 1, R>(wr, L, dsz, xc, col_bytes, 1, lane, acc);
++    warp_dot_dispatch<QT, 1, R>(wr, L, dsz, xc, col_bytes, 1, lane, acc, s_iq3_grid);
+ 
+     #pragma unroll
+     for (int r = 0; r < R; ++r) {
+@@ -1736,6 +1753,8 @@ k_kquant_moe_w1_batched_q8(const uint8_t* __restrict__ latent_act_img,
+     const int warp_id = threadIdx.x >> 5;  // 0..7
+     const int lane    = threadIdx.x & 31;
+     const int row0    = blockIdx.x * 32 + warp_id * 4;
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     if (task >= n_tasks || blockIdx.x * 32 >= I) return;
+ 
+     __shared__ float s_rel[32];
+@@ -1753,7 +1772,7 @@ k_kquant_moe_w1_batched_q8(const uint8_t* __restrict__ latent_act_img,
+     }
+ 
+     float acc[4][1] = {{0.0f}, {0.0f}, {0.0f}, {0.0f}};
+-    warp_dot_dispatch<QT, 1, 4>(wr, L, l_dsz, xc, l_cs, 1, lane, acc);
++    warp_dot_dispatch<QT, 1, 4>(wr, L, l_dsz, xc, l_cs, 1, lane, acc, s_iq3_grid);
+ 
+     #pragma unroll
+     for (int r = 0; r < 4; ++r) {
+@@ -1780,6 +1799,8 @@ k_kquant_moe_w2_batched(const uint8_t* __restrict__ inter_act_img,
+     const int task    = blockIdx.y;
+     const int warp_id = threadIdx.x >> 5;
+     const int lane    = threadIdx.x & 31;
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     const int row0    = (blockIdx.x * 4 + warp_id) * R;
+     if (task >= n_tasks || row0 >= L) return;
+ 
+@@ -1800,7 +1821,7 @@ k_kquant_moe_w2_batched(const uint8_t* __restrict__ inter_act_img,
+     #pragma unroll
+     for (int r = 0; r < R; ++r) acc[r][0] = 0.0f;
+ 
+-    warp_dot_dispatch<QT, 1, R>(wr, I, dsz, xc, col_bytes, 1, lane, acc);
++    warp_dot_dispatch<QT, 1, R>(wr, I, dsz, xc, col_bytes, 1, lane, acc, s_iq3_grid);
+ 
+     #pragma unroll
+     for (int r = 0; r < R; ++r) {
+@@ -1842,6 +1863,8 @@ k_kquant_moe_w1_grouped(const uint8_t* __restrict__ latent_img,
+     const int warp_id  = threadIdx.x >> 5;  // 0..7 (8 warps)
+     const int lane     = threadIdx.x & 31;
+     const int row_base = blockIdx.x * 32;   // 32 output rows/block -> 32x activation reuse from smem!
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     if (g >= n_groups || row_base >= I) return;
+ 
+     const GpuExpertGroup grp = groups[g];
+@@ -1890,9 +1913,9 @@ k_kquant_moe_w1_grouped(const uint8_t* __restrict__ latent_img,
+                 const uint8_t* wr[1] = { grp.w1_packed + (size_t)row * rb };
+                 float acc[1][8] = {{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}};
+                 if (use_smem) {
+-                    warp_dot_dispatch<QT, 8, 1, true>(wr, L, dsz, s_xb, col_bytes, nc, lane, acc);
++                    warp_dot_dispatch<QT, 8, 1, true>(wr, L, dsz, s_xb, col_bytes, nc, lane, acc, s_iq3_grid);
+                 } else {
+-                    warp_dot_dispatch<QT, 8, 1, false>(wr, L, dsz, xb_g, col_bytes, nc, lane, acc);
++                    warp_dot_dispatch<QT, 8, 1, false>(wr, L, dsz, xb_g, col_bytes, nc, lane, acc, s_iq3_grid);
+                 }
+                 #pragma unroll
+                 for (int j = 0; j < 8; ++j) {
+@@ -1937,6 +1960,8 @@ k_kquant_moe_w2_grouped(const uint8_t* __restrict__ inter_act_img,
+     const int warp_id = threadIdx.x >> 5;  // 0..7 (8 rows/block -> 8x smem activation reuse!)
+     const int lane    = threadIdx.x & 31;
+     const int row     = blockIdx.x * 8 + warp_id;
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     if (g >= n_groups) return;
+ 
+     const GpuExpertGroup grp = groups[g];
+@@ -1981,7 +2006,7 @@ k_kquant_moe_w2_grouped(const uint8_t* __restrict__ inter_act_img,
+ 
+             if (row < L) {
+                 const uint8_t* wr[1] = { row_base_ptr + kq_row_bytes_ct<QT>(k0) };
+-                warp_dot_dispatch<QT, 8, 1, true>(wr, k_tile, tile_dsz, s_tile, tile_cs, nc, lane, acc);
++                warp_dot_dispatch<QT, 8, 1, true>(wr, k_tile, tile_dsz, s_tile, tile_cs, nc, lane, acc, s_iq3_grid);
+             }
+             __syncthreads();
+         }
+@@ -2615,7 +2640,7 @@ __device__ __forceinline__ float kqtc_e8m0_half(uint8_t e) {
+ // Decode 32 weights (block `blk` of 32 in a row) into out[8] words of int8 and the scales of its two 16-halves.
+ template <NcQuantType QT>
+ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, int blk, uint32_t (&out)[8],
+-                                              float& s_lo, float& s_hi) {
++                                              float& s_lo, float& s_hi, const uint32_t* grid_tbl) {
+     if constexpr (QT == NcQuantType::MXFP4_BLK) {
+         const uint8_t* p = row + (size_t)blk * 17u;
+         s_lo = s_hi = kqtc_e8m0_half(p[0]);
+@@ -2672,7 +2697,7 @@ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, i
+         #pragma unroll
+         for (int l = 0; l < 4; ++l) {
+             const uint64_t g = iq::c_iq2xxs_grid[q[l]];
+-            const uint2 m = kqtc_sign_bytes(iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u]);
++            const uint2 m = kqtc_sign_bytes(iq_signs_iq2xs((aux1 >> (7 * l)) & 127u));
+             out[2 * l]     = kqtc_apply_sign((uint32_t)g, m.x);
+             out[2 * l + 1] = kqtc_apply_sign((uint32_t)(g >> 32), m.y);
+         }
+@@ -2687,7 +2712,7 @@ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, i
+         for (int l = 0; l < 4; ++l) {
+             const uint16_t q16 = ld_u16(p + 2 + ib * 8 + 2 * l);
+             const uint64_t g = iq::c_iq2xs_grid[q16 & 511u];
+-            const uint2 m = kqtc_sign_bytes(iq::c_ksigns_iq2xs[q16 >> 9]);
++            const uint2 m = kqtc_sign_bytes(iq_signs_iq2xs(q16 >> 9));
+             out[2 * l]     = kqtc_apply_sign((uint32_t)g, m.x);
+             out[2 * l + 1] = kqtc_apply_sign((uint32_t)(g >> 32), m.y);
+         }
+@@ -2699,9 +2724,9 @@ __device__ __forceinline__ void kqtc_decode32(const uint8_t* __restrict__ row, i
+         s_lo = s_hi = ld_f16_f32(p) * (0.5f + (float)(aux1 >> 28)) * 0.5f;
+         #pragma unroll
+         for (int l = 0; l < 4; ++l) {
+-            const uint2 m = kqtc_sign_bytes(iq::c_ksigns_iq2xs[(aux1 >> (7 * l)) & 127u]);
+-            out[2 * l]     = kqtc_apply_sign(iq::c_iq3xxs_grid[q[2 * l]], m.x);
+-            out[2 * l + 1] = kqtc_apply_sign(iq::c_iq3xxs_grid[q[2 * l + 1]], m.y);
++            const uint2 m = kqtc_sign_bytes(iq_signs_iq2xs((aux1 >> (7 * l)) & 127u));
++            out[2 * l]     = kqtc_apply_sign(grid_tbl[q[2 * l]], m.x);
++            out[2 * l + 1] = kqtc_apply_sign(grid_tbl[q[2 * l + 1]], m.y);
+         }
+     }
+ }
+@@ -2728,7 +2753,7 @@ struct KqTcSmem {
+ template <NcQuantType QT, class TokCol>
+ __device__ __forceinline__ void kqtc_gemm_tile(KqTcSmem& sm, const uint8_t* __restrict__ wbase, size_t rb,
+                                                int row0, int M, int K, size_t dsz, int nc, const TokCol& tok_col,
+-                                               float (&acc)[4][4]) {
++                                               float (&acc)[4][4], const uint32_t* grid_tbl) {
+     const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
+     const int gid = lane >> 2, tig = lane & 3;
+     const int wr = warp >> 1, wc = warp & 1;
+@@ -2746,7 +2771,7 @@ __device__ __forceinline__ void kqtc_gemm_tile(KqTcSmem& sm, const uint8_t* __re
+             uint32_t v[8];
+             float slo = 0.0f, shi = 0.0f;
+             if (row0 + r < M) {
+-                kqtc_decode32<QT>(wbase + (size_t)(row0 + r) * rb, (k0 >> 5) + b, v, slo, shi);
++                kqtc_decode32<QT>(wbase + (size_t)(row0 + r) * rb, (k0 >> 5) + b, v, slo, shi, grid_tbl);
+             } else {
+                 #pragma unroll
+                 for (int w = 0; w < 8; ++w) v[w] = 0u;
+@@ -2802,6 +2827,8 @@ k_kquant_moe_w1_grouped_tc(const uint8_t* __restrict__ latent_img, const GpuExpe
+                            __nv_bfloat16* __restrict__ inter_out, uint8_t* __restrict__ inter_act_img,
+                            int L, int I, size_t col_bytes, size_t dsz, size_t i_cs, size_t i_dsz, float clamp_scale) {
+     __shared__ __align__(16) KqTcSmem sm;
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     const int g = blockIdx.y, row0 = blockIdx.x * KQTC_BM;
+     if (g >= n_groups || row0 >= I) return;
+     const GpuExpertGroup grp = groups[g];
+@@ -2820,7 +2847,7 @@ k_kquant_moe_w1_grouped_tc(const uint8_t* __restrict__ latent_img, const GpuExpe
+             return latent_img + (size_t)t * col_bytes;
+         };
+         float acc[4][4];
+-        kqtc_gemm_tile<QT>(sm, grp.w1_packed, rb, row0, I, L, dsz, nc, tok_col, acc);
++        kqtc_gemm_tile<QT>(sm, grp.w1_packed, rb, row0, I, L, dsz, nc, tok_col, acc, s_iq3_grid);
+         __syncthreads();
+         #pragma unroll
+         for (int nt = 0; nt < 4; ++nt) {
+@@ -2856,6 +2883,8 @@ k_kquant_moe_w2_grouped_tc(const uint8_t* __restrict__ inter_act_img, const GpuE
+                            const float* __restrict__ group_weights, float* __restrict__ latent_accum,
+                            int L, int I, size_t col_bytes, size_t dsz) {
+     __shared__ __align__(16) KqTcSmem sm;
++    __shared__ uint32_t s_iq3_grid[256];
++    kq_stage_iq3xxs_grid<QT>(s_iq3_grid);
+     const int g = blockIdx.y, row0 = blockIdx.x * KQTC_BM;
+     if (g >= n_groups || row0 >= L) return;
+     const GpuExpertGroup grp = groups[g];
+@@ -2868,7 +2897,7 @@ k_kquant_moe_w2_grouped_tc(const uint8_t* __restrict__ inter_act_img, const GpuE
+             return inter_act_img + (size_t)(grp.tok_offset + off + j) * col_bytes;
+         };
+         float acc[4][4];
+-        kqtc_gemm_tile<QT>(sm, grp.w2_packed, rb, row0, L, I, dsz, nc, tok_col, acc);
++        kqtc_gemm_tile<QT>(sm, grp.w2_packed, rb, row0, L, I, dsz, nc, tok_col, acc, s_iq3_grid);
+         #pragma unroll
+         for (int nt = 0; nt < 4; ++nt) {
+             #pragma unroll

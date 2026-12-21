@@ -182,3 +182,14 @@ bench/raw/tuning/         iqfix 1M/512K flag + KV sweep logs (MTP d2)
 bench/raw/final-accept/   C4 + MTP d4 + cuda-graph1 + elastic1 + kv q4_0, 32K and 1M 4-shot logs + MemAvail CSVs + driver log
 bench/raw/unit-tests/     nc_unit_test logs for C1, C2, C3, C4
 ```
+
+## 11. KV q4_0 deep quality at 1M (DSH `_flowtest` session, 2026-12-20)
+
+- Engine: C4 build (sha `14769DF5…`), `--ctx 1048576 --mtp 1 --mtp-depth 4 --cuda-graph 1 --elastic 1 --kv q4_0 --gpus 2`; ready 104.6 s; vram_experts 11829/14848 (79.7%).
+- Session: DSH `_flowtest`, `session-ac4e70a6-429c-43fa-8767-93ec91923881`, model `local-nemochonk-1m @ high` (created via API; default model restored).
+- Material: 1,686,271 chars → actual prompt **983,020 tok** (DSH system prompt included); same three needles + rewritten questions as §1.
+- **T1 (three rewritten questions): 3/3 exact** — `三号柜：K7M2-XQ4P / 七号柜：R9T5-WN2K / 十一号柜：B4C8-YH6V`; **finish=stop**; 670 output tokens (1,748-char reasoning); final request #3 `pp=410,604 (154.4 tok/s) / tg=670 (23.06 tok/s) / hit 87.1% / mtp 53.4%`.
+- **T2 (same session, old values + approximate location of the final needles): missing answer** — `finish=length`, content empty, 8,192 tokens all reasoning (40,293 chars; old values `QD7-2M4X / ZK9-5R1P / WV3-8C6T` were found in the reasoning); `pp=213 (89.1) / tg=8192 (30.80) / mtp 73.6%`. Budget/shape failure, not a wrong retrieval.
+- **T3 (supplementary: old values only): 3/3 exact** — `三号柜：QD7-2M4X / 七号柜：ZK9-5R1P / 十一号柜：WV3-8C6T`; **finish=stop**; 761 tokens; `pp=286 (94.1) / tg=761 (26.30) / mtp 59.5%`.
+- DSH-side finding: `local-llamacpp.streamIdleTimeoutMs` was 900,000 ms; the 983K q4_0 prefill exceeded 15 min with no streamed tokens, so DSH killed attempts #1 and #2 at prompt positions 359,424 and 572,416. It was raised live to 3,600,000 ms via the settings API for the test (then restored); #3 reused the 572,416-token prefix and prefilled the remaining 410,604. Total wall for T1 was 74.9 min. Also `falling-ts-force-compact` autoThreshold (800,000) was bypassed for this session only and restored afterwards.
+- 716K multi-needle on 0.2.36-B is in `../0.2.36/README.md`.

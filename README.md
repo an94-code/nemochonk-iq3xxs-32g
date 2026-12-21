@@ -127,6 +127,9 @@ patches/
   04-c4-grouped-prefill-grid-shared.patch
   abandoned/
     03-c3-iq3xxs-2sb-abandoned.patch   kept for the record; not part of the chain
+0.2.36/
+  README.md                     rebase onto 0.2.36/0.1.88 + A/B + 716K results
+  0.2.36-B-c1c2c4-rebase.diff   C1/C2/C4 rebased on 616f12d + merged main
 bench/
   README.md                     summary tables + raw log index
   raw/                          redacted raw logs (local paths replaced by placeholders)
@@ -139,10 +142,18 @@ docs/
 LICENSE / LICENSE-MIT           docs+data CC BY 4.0 / patches MIT (same split as the other cookbooks)
 ```
 
+## 0.2.36 update (2026-12-21)
+
+Added [`0.2.36/`](0.2.36/README.md): C1/C2/C4 rebased onto PR #10138 head `616f12d4` with `main` merged in (`69332f62`, includes the 0.1.88 pp-pool hotfix `5e99cab0`); our iqfix is already upstream as #129. Clean apply, 331-line single-file diff (`0.2.36/0.2.36-B-c1c2c4-rebase.diff`); A/B both `nc_unit_test` ALL PASS; C1 bit-exact re-check 69,632 combinations 0 mismatch.
+
+- 32K `--bench` (mtp0, temp0, KV bf16 default), B vs A: pp 2532 633.21→**853.20** (+34.8%), tg 2532 17.21→**21.85** (+26.9%), pp 24037 648.05→**860.10** (+32.7%), tg 24037 16.85→**22.91** (+36.0%).
+- 716K multi-needle (B, `--ctx 716800`, MTP d4 + cuda-graph + elastic + kv q4_0): prompt 676,830 tok, **3/3** exact keys with `max_tokens=1024`, finish=stop, pp 282.9, tg 26.91, VRAM hit 92.3%, MTP accept 53.6%.
+- 32K 4-shot server A/B and further notes are in `0.2.36/README.md`.
+
 ## What is NOT claimed
 
 - One machine, one model file, two GPUs of different generations (`sm_75` + `sm_89`); no multi-GPU/Multi-node generality is claimed.
-- Quality gate was 4 short probes (correct answer on all): `2`, `Hello…`, `42`, `7319`. No long-form quality / needle / multi-turn evaluation of `--kv q4_0` was run.
+- Quality gate was 4 short probes (correct answer on all): `2`, `Hello…`, `42`, `7319`, plus later 1M `--kv q4_0` multi-needle / multi-turn probes (§1 of `bench/README.md`: T1 3/3, T3 old values 3/3, T2 old+position missing due to output budget) and a 716K multi-needle 3/3 (`0.2.36/README.md`). No broad long-form quality battery was run.
 - `C2`/`C4` only touch `IQ3_XXS`. `IQ3_S` is deliberately untouched (PR #1424 reports −3–13% on sm_86 for IQ3_S with shared-LUT changes; that was the reason to stay with IQ3_XXS only).
 - We did **not** use `DMTP5.strata`, `STRATA_BF16_TC`, or `--vram-reserve-gb 0.25` (see `docs/not-taken.md`).
 - Local absolute paths in the raw logs are redacted (`<MODELS>`, `<AUDIT>`, `<BUILD-…>`, …); the numbers are unchanged.
